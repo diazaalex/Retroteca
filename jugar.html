@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jugando</title>
+<link rel="stylesheet" href="emulador.css">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#pantalla{width:100%;height:100%}
+</style>
+</head>
+<body>
+<div id="pantalla"></div>
+<script src="emulador.js"></script>
+<script>
+{
+// Esta página vive dentro de index.html: recibe el juego, lo corre y le regresa la partida guardada.
+const avisar = (tipo, datos = {}) => parent.postMessage({ retro: tipo, ...datos }, '*');
+const SISTEMAS = {
+  nes:  { core: 'fceumm',          ext: ['nes', 'fds', 'unf'] },
+  snes: { core: 'snes9x',          ext: ['sfc', 'smc'] },
+  gb:   { core: 'gambatte',        ext: ['gb', 'gbc'] },
+  gba:  { core: 'mgba',            ext: ['gba'] },
+  sega: { core: 'genesis_plus_gx', ext: ['md', 'smd', 'gen', 'sms', 'gg', 'bin'] }
+};
+// El iPad se anuncia como Mac, por eso se pregunta por la pantalla táctil y no por el nombre.
+const TACTIL = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer:coarse)').matches;
+const hayControl = () => [...(navigator.getGamepads?.() || [])].some(Boolean);
+let sistema, emu, listo = false;
+
+// Los núcleos vienen junto a la app (js + wasm), no de un servidor ajeno.
+async function traer(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('No se pudo leer ' + url);
+  const partes = [], lector = r.body.getReader();
+  let n = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    partes.push(value); n += value.length;
+    avisar('progreso', { mb: n / 1048576 });
+  }
+  const todo = new Uint8Array(n);
+  let p = 0;
+  for (const x of partes) { todo.set(x, p); p += x.length; }
+  return todo;
+}
+EmulatorJS.prototype.downloadGameCore = async function () {
+  try {
+    const [js, wasm] = await Promise.all([traer(`nucleo-${sistema}.js`), traer(`nucleo-${sistema}.wasm`)]);
+    this.webgl2Enabled = false;
+    this.defaultCoreOpts = {};
+    this.extensions = SISTEMAS[sistema].ext;
+    this.coreName = SISTEMAS[sistema].core;
+    this.saveFileExt = 'srm';
+    this.initGameCore(js, wasm);
+  } catch (e) { avisar('error', { texto: 'No se pudo cargar la consola. Revisa tu conexión e intenta otra vez.' }); }
+};
+
+function estado() {
+  if (!listo) return null;
+  try { return new Uint8Array(emu.gameManager.getState()); } catch { return null; }
+}
+function guardar(tipo) {
+  try { emu?.gameManager?.saveSaveFiles(); } catch {}
+  avisar(tipo, { estado: estado() });
+}
+
+// Botones en pantalla solo si es táctil y no hay un control conectado.
+function botones() {
+  emu.changeSettingOption('virtual-gamepad', TACTIL && !hayControl() ? 'enabled' : 'disabled');
+}
+// Safari no deja sonar nada hasta el primer toque dentro del juego.
+for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => {
+  try { const c = emu.Module.AL.currentCtx.audioCtx; if (c.state !== 'running') c.resume(); } catch {}
+}, true);
+
+async function iniciar(d) {
+  sistema = d.sistema;
+  let idioma;
+  try { idioma = await (await fetch('es.json')).json(); } catch {}
+  emu = new EmulatorJS('#pantalla', {
+    gameUrl: new File([d.rom], d.archivo),
+    gameName: d.nombre,
+    gameId: d.id,
+    system: SISTEMAS[sistema].core,
+    dataPath: './',
+    color: '#d8342b',
+    backgroundColor: '#000',
+    startOnLoad: true,
+    volume: 0.7,
+    threads: false,
+    disableDatabases: true,
+    language: idioma ? 'es-ES' : undefined,
+    langJson: idioma,
+    shaders: window.EJS_SHADERS || {},
+    defaultOptions: { 'save-state-location': 'browser', 'save-save-interval': '30' },
+    buttonOpts: { exitEmulation: false, cacheManager: false, netplay: false, screenRecord: false, contextMenu: false }
+  });
+  emu.on('start', () => {
+    if (d.estado) setTimeout(() => { try { emu.gameManager.loadState(new Uint8Array(d.estado)); } catch {} }, 250);
+    setTimeout(() => { listo = true; }, 800);
+    botones(); setTimeout(botones, 400);
+    addEventListener('gamepadconnected', botones);
+    addEventListener('gamepaddisconnected', botones);
+    avisar('jugando');
+    const alJuego = () => { focus(); emu.elements.parent.focus(); };
+    alJuego(); setTimeout(alJuego, 400);
+    addEventListener('focus', () => emu.elements.parent.focus());
+  });
+}
+
+addEventListener('message', e => {
+  if (e.source !== parent || !e.data) return;
+  if (e.data.retro === 'iniciar') iniciar(e.data).catch(() => avisar('error', { texto: 'Este juego no se pudo abrir.' }));
+  if (e.data.retro === 'salir') guardar('adios');
+});
+setInterval(() => listo && !document.hidden && guardar('autoguardado'), 20000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && listo) guardar('autoguardado'); });
+
+// Salir: Esc / botón Atrás de la tele, o mantener Select + Start un segundo en el control.
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack' || e.keyCode === 461 || e.keyCode === 10009) {
+    e.preventDefault(); e.stopPropagation(); avisar('pedirsalir');
+  }
+}, true);
+let desde = 0;
+setInterval(() => {
+  const ctrl = [...(navigator.getGamepads?.() || [])].some(g => g && g.buttons[8]?.pressed && g.buttons[9]?.pressed);
+  if (!ctrl) desde = 0;
+  else if (!desde) desde = Date.now();
+  else if (Date.now() - desde > 1000) { desde = Infinity; avisar('pedirsalir'); }
+}, 100);
+avisar('listo');
+}
+</script>
+</body>
+</html>
