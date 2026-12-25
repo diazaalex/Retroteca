@@ -50,10 +50,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .tapa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
 #charla{justify-content:flex-end;padding:0 0 calc(14px + var(--sb))}
 #charla .caja{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;width:min(94vw,820px);background:#1a1428f2;border-top:4px solid var(--c);border-radius:12px;padding:12px 16px 12px 12px;text-align:left}
-#cara{width:clamp(88px,18vmin,136px);height:clamp(88px,18vmin,136px);background:url(golpes3d-retratos.png) 0 0/700% 100%;border-radius:8px}
+#cara{width:clamp(88px,18vmin,136px);height:clamp(88px,18vmin,136px);background:url(golpes3d-retratos.jpg) 0 0/700% 100%;border-radius:8px}
 #quien{color:var(--c);font-size:18px}#dice{font-size:clamp(17px,2.6vmin,22px);font-weight:500;min-height:4em}
 #saltar{position:absolute;right:calc(14px + var(--sr));top:calc(14px + var(--st));pointer-events:auto}
-#escena{background:#0c0a1c;gap:20px}#escena .im{width:min(94vw,calc(62vh*1.5));aspect-ratio:3/2;background:url(golpes3d-escenas.png) 0 0/100% 700%;border-radius:10px}
+#escena{background:#0c0a1c;gap:20px}#escena .im{width:min(94vw,calc(66vh*1.5));aspect-ratio:3/2;background:url(golpes3d-escenas.jpg) 0 0/100% 600%;border-radius:10px;animation:acerca 16s ease-out both}@keyframes acerca{from{transform:scale(1)}to{transform:scale(1.06)}}@media (prefers-reduced-motion:reduce){#escena .im{animation:none}}
 #escena p{margin:0;width:min(90vw,720px);font-size:clamp(18px,2.8vmin,24px);font-weight:500;min-height:4.1em}
 .gran{font-size:clamp(34px,8vmin,72px);line-height:1.05;font-weight:800}
 .sub{font-size:clamp(17px,3vmin,24px)}
@@ -94,8 +94,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="tapa" id="caja" hidden><div class="gran sombra" style="font-size:34px">Cerradura</div><div id="dial"><u>★</u><b></b></div><div class="sub" id="faltan"></div><button class="op pri" id="bDial">¡Ahora!</button></div>
 <div class="tapa" id="menu" hidden></div>
 <div class="tapa" id="mapa" hidden><canvas></canvas><button class="op" id="bCierra">Cerrar mapa</button></div>
-<div class="tapa" id="pausa" hidden><div class="gran">Pausa</div><p id="datos"></p><div class="dos"><button class="op pri" id="pSeguir">Seguir</button><button class="op" id="pMapa">Mapa</button><button class="op" id="pRadio"></button><button class="op" id="pSonido"></button><button class="op" id="pSens"></button><button class="op" id="pMision">Dejar misión</button><button class="op" id="pSalir">Salir del juego</button></div>
-<p><b>A pie:</b> palanca izquierda para caminar y arrastra a la derecha para mirar. <b>En auto:</b> palanca para el volante, pedales a la derecha.<br><b>Teclado:</b> WASD, mouse, clic golpe o disparo, E subir, V vista, M mapa, Q arma, C persona, Shift turbo, Espacio saltar o freno de mano.<br>Vera se esconde mejor de la policía, Toño tiene más turbo y Macario aguanta más golpes. En PINTURA se borran tus estrellas.</p></div>
+<div class="tapa" id="pausa" hidden><div class="gran">Pausa</div><p id="datos"></p><div class="dos"><button class="op pri" id="pSeguir">Seguir</button><button class="op" id="pMapa">Mapa</button><button class="op" id="pRadio"></button><button class="op" id="pSonido"></button><button class="op" id="pSens"></button><button class="op" id="pGraf"></button><button class="op" id="pSangre"></button><button class="op" id="pMision">Dejar misión</button><button class="op" id="pSalir">Salir del juego</button></div>
+<p><b>A pie:</b> palanca izquierda para caminar y arrastra a la derecha para mirar. <b>En auto:</b> palanca para el volante, pedales a la derecha.<br><b>Teclado:</b> WASD, mouse, clic golpe o disparo, E subir, robar o hablar, V vista, M mapa, Q arma, C persona, Shift turbo, Espacio saltar o freno de mano.<br>Vera se esconde mejor de la policía, Toño tiene más turbo y Macario aguanta más golpes. En PINTURA se borran tus estrellas. Puedes entrar a todos los edificios por su puerta.<br>Si el juego se siente lento, baja los gráficos.</p></div>
 <div class="tapa" id="negro" hidden></div>
 <div class="tapa" id="titulo" hidden><h1>TRES GOLPES<br>3D</h1><div class="sub sombra">Una historia de Puerto Bravo</div><button class="op pri" id="tSeguir" hidden>Continuar</button><button class="op pri" id="tNueva">Jugar</button></div>
 <div class="tapa" id="carga"><div class="gran" style="color:#ffd048">Tres Golpes 3D</div><div class="sub" id="cargaT">Levantando la ciudad…</div></div>

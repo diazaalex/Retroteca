@@ -7,6 +7,9 @@ Juegos originales hechos para esta app. Tres Golpes usa letras de la fuente X11 
 
 === Tres Golpes 3D ===
 Juego original hecho para esta app. Usa three.js r160 (licencia MIT).
+Ciudad, historia, coches, musica y texturas: originales de este juego. No usa codigo, modelos ni imagenes de otros juegos.
+Personas y ropa: modelos de MakeHuman (www.makehumancommunity.org), dominio publico CC0.
+Animaciones: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 The MIT License
 

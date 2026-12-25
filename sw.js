@@ -1,9 +1,10 @@
 // Guarda la app en el aparato para jugar sin internet. Si cambias un emulador, sube el número de CACHE.
-const CACHE = 'retroteca-3';
+const CACHE = 'retroteca-4';
 const BASE = ['index.html', 'jugar.html', 'emulador.js', 'emulador.css', 'es.json', 'juegos.json', 'manifest.json', 'icono.png', 'viborita.nes', 'tres-golpes.gba', 'tres-golpes.png',
-  'golpes3d.html', 'golpes3d.js', 'golpes3d-juego.js', 'golpes3d-modelos.js', 'golpes3d-audio.js', 'golpes3d-datos.json', 'golpes3d-suelo.png', 'golpes3d-retratos.png', 'golpes3d-escenas.png', 'golpes3d.png', 'three.module.min.js',
   ...['nes', 'snes', 'gb', 'gba', 'sega'].flatMap(s => [`nucleo-${s}.js`, `nucleo-${s}.wasm`])];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
+// Tres Golpes 3D: si alguno falta, lo demás se guarda igual
+const G3 = ['.html', '.js', '.jpg', '-juego.js', '-planos.js', '-luz.js', '-motor.js', '-ciudad.js', '-interiores.js', '-gente.js', '-autos.js', '-efectos.js', '-audio.js', '-datos.json', '-gente.json', '-gente.bin', '-anim.json', '-anim.bin', '-autos.json', '-autos.bin', '-tex.jpg', '-texn.jpg', '-hojas.jpg', '-hojasa.png', '-lineas.png', '-suelo.png', '-retratos.jpg', '-escenas.jpg', '-fotos.bin'].map(x => 'golpes3d' + x).concat('three.module.min.js');
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE).then(() => Promise.allSettled(G3.map(x => c.add(x))))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('retroteca-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
