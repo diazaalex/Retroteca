@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tres Golpes 3D</title>
+<link rel="icon" href="icono.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+:root{--u:clamp(54px,11vmin,84px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#140c20;color:#faf6ea;font:600 16px/1.35 ui-rounded,"SF Pro Rounded",Rubik,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+canvas{display:block}
+#vista{position:fixed;inset:0;width:100%;height:100%}
+.capa{position:fixed;inset:0;pointer-events:none}
+.capa>*{position:absolute}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.px{image-rendering:pixelated}
+.sombra{text-shadow:0 2px 0 #140c20,0 0 6px #140c20,2px 0 0 #140c20,-2px 0 0 #140c20}
+#mini{left:calc(12px + var(--sl));top:calc(12px + var(--st));width:clamp(118px,24vmin,190px);height:clamp(118px,24vmin,190px);border-radius:14px;border:3px solid #140c20;pointer-events:auto;background:#266a9a;padding:0;overflow:hidden}
+#mini canvas{width:100%;height:100%}
+#vida{left:calc(12px + var(--sl));top:calc(20px + var(--st) + clamp(118px,24vmin,190px));width:clamp(118px,24vmin,190px)}
+.barra{height:10px;background:#140c20;border-radius:5px;padding:2px;margin-bottom:4px}
+.barra i{display:block;height:100%;border-radius:3px;background:#60d068;width:100%}
+#dinero{font-size:20px;color:#ffd048}
+#der{right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#der div{display:flex;gap:8px}
+.chico{pointer-events:auto;min-width:46px;height:46px;border-radius:12px;background:#140c20b8;padding:0 12px;font-size:15px}
+.chico:active,.bot:active,.on{background:#ffd048!important;color:#140c20!important}
+#estr{font-size:26px;letter-spacing:2px;color:#ffd048;min-height:32px}
+#estr.p{animation:p .5s steps(2) infinite}@keyframes p{50%{color:#fff}}
+#reloj{left:50%;top:calc(10px + var(--st));transform:translateX(-50%);font-size:38px}
+#jefe{left:50%;top:calc(58px + var(--st));transform:translateX(-50%);width:min(46vw,280px);text-align:center;font-size:14px}
+#msg{left:50%;top:26%;transform:translateX(-50%);font-size:20px;color:#ffd048;text-align:center;width:max-content;max-width:80vw}
+#obj{left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);background:#140c20cc;padding:8px 14px;border-radius:10px;text-align:center;max-width:min(52vw,480px);width:max-content;font-size:16px}
+#zona{right:calc(16px + var(--sr));bottom:calc(var(--u)*3.4 + var(--sb));font-size:24px;transition:opacity .4s}
+#vel{left:50%;bottom:calc(64px + var(--sb));transform:translateX(-50%);font-size:22px}
+#mira{left:50%;top:50%;width:14px;height:14px;margin:-7px;opacity:.9;background:linear-gradient(#fff,#fff) 50%/2px 100% no-repeat,linear-gradient(#fff,#fff) 50%/100% 2px no-repeat;mix-blend-mode:difference}
+#dano{inset:0;box-shadow:inset 0 0 120px 30px #d0202e;opacity:0;transition:opacity .25s}
+#zonaJ,#zonaM{pointer-events:auto;top:0;bottom:0}#zonaJ{left:0;width:42%}#zonaM{right:0;width:58%}
+#palo{width:calc(var(--u)*1.9);height:calc(var(--u)*1.9);left:calc(26px + var(--sl));bottom:calc(30px + var(--sb));border-radius:50%;border:3px solid #ffffff55;background:#140c2055}
+#palo i{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23%;border-radius:50%;background:#ffffffb0}
+#pie,#man{inset:0}.bot{position:absolute;pointer-events:auto;width:var(--u);height:var(--u);border-radius:22px;background:#140c20a8;border:2px solid #ffffff55!important;font-size:clamp(12px,2.1vmin,16px);display:grid;place-items:center;text-align:center;padding:2px;line-height:1.1}
+.a1{right:calc(18px + var(--sr));bottom:calc(26px + var(--sb))}.a2{right:calc(28px + var(--u) + var(--sr));bottom:calc(26px + var(--sb))}
+.b1{right:calc(18px + var(--sr));bottom:calc(36px + var(--u) + var(--sb))}.b2{right:calc(28px + var(--u) + var(--sr));bottom:calc(36px + var(--u) + var(--sb))}
+.c1{right:calc(18px + var(--sr));bottom:calc(46px + var(--u)*2 + var(--sb))}
+#gas{width:calc(var(--u)*1.05);height:calc(var(--u)*1.7);background:#2c8040b8}#freno{height:calc(var(--u)*1.2);background:#a02430b8}
+#man .b1{bottom:calc(40px + var(--u)*1.7 + var(--sb))}#man .b2{bottom:calc(40px + var(--u)*1.2 + var(--sb))}
+.resalta{background:#ff9030!important;color:#140c20!important}
+.tapa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#charla{justify-content:flex-end;padding:0 0 calc(14px + var(--sb))}
+#charla .caja{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;width:min(94vw,820px);background:#1a1428f2;border-top:4px solid var(--c);border-radius:12px;padding:12px 16px 12px 12px;text-align:left}
+#cara{width:clamp(88px,18vmin,136px);height:clamp(88px,18vmin,136px);background:url(golpes3d-retratos.png) 0 0/700% 100%;border-radius:8px}
+#quien{color:var(--c);font-size:18px}#dice{font-size:clamp(17px,2.6vmin,22px);font-weight:500;min-height:4em}
+#saltar{position:absolute;right:calc(14px + var(--sr));top:calc(14px + var(--st));pointer-events:auto}
+#escena{background:#0c0a1c;gap:20px}#escena .im{width:min(94vw,calc(62vh*1.5));aspect-ratio:3/2;background:url(golpes3d-escenas.png) 0 0/100% 700%;border-radius:10px}
+#escena p{margin:0;width:min(90vw,720px);font-size:clamp(18px,2.8vmin,24px);font-weight:500;min-height:4.1em}
+.gran{font-size:clamp(34px,8vmin,72px);line-height:1.05;font-weight:800}
+.sub{font-size:clamp(17px,3vmin,24px)}
+.op{pointer-events:auto;min-height:54px;min-width:min(80vw,340px);padding:10px 22px;border-radius:14px;background:#2c2440;font-size:18px}
+.op:focus-visible,.op.sel{outline:4px solid #ffd048}.op.pri{background:#ff9030;color:#140c20}
+#menu,#pausa{background:#140c20d8}
+#pausa{overflow:auto;justify-content:safe center}.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;width:min(92vw,620px)}.dos .op{min-width:0}
+#pausa p{margin:0;max-width:620px;font-weight:500;font-size:15px;line-height:1.5}
+#mapa{background:#140c20f2;gap:10px}#mapa canvas{border-radius:12px;max-width:94vw;max-height:80vh}
+#dial{position:relative;width:240px;height:240px;border-radius:50%;border:14px solid #7c8294;background:radial-gradient(circle,#3a3650 30%,#241e38 31%);}
+#dial b{position:absolute;left:50%;top:50%;width:88px;height:8px;margin-top:-4px;background:#ff9030;border-radius:4px;transform-origin:0 50%}#dial u{position:absolute;left:50%;top:50%;font-size:34px;text-decoration:none;color:#ffd048;line-height:1;margin:-17px}
+#caja{background:#140c20c0}#negro{background:#0a0714}
+#titulo{background:linear-gradient(#140c2000 40%,#140c20cc)}#titulo h1{margin:0;font-size:clamp(46px,13vmin,120px);line-height:.92;font-weight:900;letter-spacing:-.01em;color:#ffd048;text-shadow:0 .035em 0 #e0702c,0 .07em 0 #a02430,0 .12em 0 #140c20,0 0 .25em #140c20}
+#carga{background:#140c20}
+@media(orientation:portrait){#obj{max-width:88vw;bottom:calc(var(--u)*3.7 + var(--sb))}#vel{bottom:calc(var(--u)*2.9 + var(--sb))}#zona{bottom:auto;top:calc(150px + var(--st))}}
+@media(hover:hover) and (pointer:fine){.toque{display:none!important}}
+</style>
+</head>
+<body>
+<canvas id="vista"></canvas>
+<div class="capa" id="hud" hidden>
+  <div id="dano"></div>
+  <div class="toque" id="zonaJ"></div><div id="zonaM"></div>
+  <button id="mini" aria-label="Abrir mapa"><canvas></canvas></button>
+  <div id="vida"><div class="barra"><i id="hp"></i></div><div class="barra" id="hpaB"><i id="hpa" style="background:#5cc4ec"></i></div><span id="dinero" class="sombra"></span></div>
+  <div id="der"><div><button class="chico" id="bVista">Vista</button><button class="chico" id="bPausa" aria-label="Pausa">II</button></div><span id="estr" class="sombra"></span><span id="arma" class="sombra"></span></div>
+  <span id="reloj" class="sombra"></span>
+  <div id="jefe" hidden><span class="sombra" id="jefeN"></span><div class="barra"><i style="background:#ff9030"></i></div></div>
+  <div id="mira" hidden></div>
+  <span id="msg" class="sombra"></span><div id="obj"></div><span id="zona" class="sombra"></span><span id="vel" class="sombra"></span>
+  <div class="toque" id="palo"><i></i></div>
+  <div class="toque" id="pie"><button class="bot a1" id="bAtk">Golpe</button><button class="bot a2" id="bSalto">Saltar</button><button class="bot b1" id="bSube">Subir</button><button class="bot b2" id="bArma">Arma</button><button class="bot c1" id="bPers">Cambiar persona</button></div>
+  <div class="toque auto" id="man"><button class="bot a1" id="gas">Gas</button><button class="bot a2" id="freno">Freno</button><button class="bot b1" id="bBaja">Bajar</button><button class="bot b2" id="bTurbo">Turbo</button></div>
+</div>
+<div class="tapa" id="cartel" hidden style="pointer-events:none"><div class="gran sombra"></div><div class="sub sombra"></div></div>
+<div class="tapa" id="charla" hidden><button class="chico" id="saltar">Saltar</button><div class="caja"><div id="cara" class="px"></div><div><div id="quien"></div><div id="dice"></div></div></div></div>
+<div class="tapa" id="escena" hidden><button class="chico" id="saltar2" style="position:absolute;right:calc(14px + var(--sr));top:calc(14px + var(--st))">Saltar</button><div class="im px"></div><p></p></div>
+<div class="tapa" id="caja" hidden><div class="gran sombra" style="font-size:34px">Cerradura</div><div id="dial"><u>★</u><b></b></div><div class="sub" id="faltan"></div><button class="op pri" id="bDial">¡Ahora!</button></div>
+<div class="tapa" id="menu" hidden></div>
+<div class="tapa" id="mapa" hidden><canvas></canvas><button class="op" id="bCierra">Cerrar mapa</button></div>
+<div class="tapa" id="pausa" hidden><div class="gran">Pausa</div><p id="datos"></p><div class="dos"><button class="op pri" id="pSeguir">Seguir</button><button class="op" id="pMapa">Mapa</button><button class="op" id="pRadio"></button><button class="op" id="pSonido"></button><button class="op" id="pSens"></button><button class="op" id="pMision">Dejar misión</button><button class="op" id="pSalir">Salir del juego</button></div>
+<p><b>A pie:</b> palanca izquierda para caminar y arrastra a la derecha para mirar. <b>En auto:</b> palanca para el volante, pedales a la derecha.<br><b>Teclado:</b> WASD, mouse, clic golpe o disparo, E subir, V vista, M mapa, Q arma, C persona, Shift turbo, Espacio saltar o freno de mano.<br>Vera se esconde mejor de la policía, Toño tiene más turbo y Macario aguanta más golpes. En PINTURA se borran tus estrellas.</p></div>
+<div class="tapa" id="negro" hidden></div>
+<div class="tapa" id="titulo" hidden><h1>TRES GOLPES<br>3D</h1><div class="sub sombra">Una historia de Puerto Bravo</div><button class="op pri" id="tSeguir" hidden>Continuar</button><button class="op pri" id="tNueva">Jugar</button></div>
+<div class="tapa" id="carga"><div class="gran" style="color:#ffd048">Tres Golpes 3D</div><div class="sub" id="cargaT">Levantando la ciudad…</div></div>
+<script type="module" src="golpes3d.js"></script>
+</body>
+</html>

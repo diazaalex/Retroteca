@@ -1,6 +1,7 @@
 // Guarda la app en el aparato para jugar sin internet. Si cambias un emulador, sube el número de CACHE.
-const CACHE = 'retroteca-2';
+const CACHE = 'retroteca-3';
 const BASE = ['index.html', 'jugar.html', 'emulador.js', 'emulador.css', 'es.json', 'juegos.json', 'manifest.json', 'icono.png', 'viborita.nes', 'tres-golpes.gba', 'tres-golpes.png',
+  'golpes3d.html', 'golpes3d.js', 'golpes3d-juego.js', 'golpes3d-modelos.js', 'golpes3d-audio.js', 'golpes3d-datos.json', 'golpes3d-suelo.png', 'golpes3d-retratos.png', 'golpes3d-escenas.png', 'golpes3d.png', 'three.module.min.js',
   ...['nes', 'snes', 'gb', 'gba', 'sega'].flatMap(s => [`nucleo-${s}.js`, `nucleo-${s}.wasm`])];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('retroteca-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

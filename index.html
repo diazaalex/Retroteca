@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Retroteca</title>
-<meta name="claude:search" content="Emulador web de consolas retro sin anuncios: NES, SNES, Game Boy, Game Boy Advance y Sega. Se cargan los juegos propios, aparecen como cartuchos en un estante y la partida sigue donde se quedó. Funciona con pantalla táctil, teclado, control Bluetooth o control de la tele. Incluye dos juegos propios: Tres Golpes, de acción y misiones en una ciudad vista desde arriba, y Viborita.">
+<meta name="claude:search" content="Emulador web de consolas retro sin anuncios: NES, SNES, Game Boy, Game Boy Advance y Sega. Se cargan los juegos propios, aparecen como cartuchos en un estante y la partida sigue donde se quedó. Funciona con pantalla táctil, teclado, control Bluetooth o control de la tele. Incluye juegos propios: Tres Golpes 3D, de acción en una ciudad de bloques con autos en primera persona y mapa; Tres Golpes, la versión vista desde arriba; y Viborita.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -76,6 +76,7 @@ footer h2{font:600 24px/1.1 "Pixelify Sans",Rubik,monospace;margin:0 0 6px}foote
 #juego{position:fixed;inset:0;background:#000;z-index:5}
 #juego iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media(orientation:portrait){#juego iframe{top:calc(62px + env(safe-area-inset-top));height:calc(100% - 62px - env(safe-area-inset-top))}}
+#juego.web iframe{top:0;height:100%}#juego.web #salir{display:none}
 #salir{position:absolute;z-index:2;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));background:#000a;color:#fff;border:2px solid #fff6;border-radius:10px;padding:0 14px;opacity:.6}
 #carga{position:absolute;inset:0;z-index:1;display:grid;place-content:center;text-align:center;background:#24090a;color:#ffe2a0;font-size:20px;padding:24px}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,420px)}dialog::backdrop{background:#000a}
@@ -96,7 +97,8 @@ const CONSOLAS = {
   snes: { n: 'SNES',             c: '#5b4a9c', ext: ['sfc', 'smc'] },
   gb:   { n: 'Game Boy',         c: '#4c7a34', ext: ['gb', 'gbc'] },
   gba:  { n: 'GBA',              c: '#23688f', ext: ['gba'] },
-  sega: { n: 'Sega',             c: '#2c2726', ext: ['md', 'smd', 'gen', 'sms', 'gg'] }
+  sega: { n: 'Sega',             c: '#2c2726', ext: ['md', 'smd', 'gen', 'sms', 'gg'] },
+  web:  { n: '3D',               c: '#a3452c', ext: [] }
 };
 const extDe = f => f.split('.').pop().toLowerCase();
 const consolaDe = f => Object.keys(CONSOLAS).find(k => CONSOLAS[k].ext.includes(extDe(f)));
@@ -172,6 +174,7 @@ $('estante').onclick = async e => {
     if (g.incluido) { g.oculto = true; await poner('fichas', g.id, g); }
     else { await quitar('fichas', g.id); await quitar('roms', g.id); }
     await quitar('partidas', g.id);
+    if (g.web) try { localStorage.removeItem('tresgolpes3d'); } catch {}
     juegos = juegos.filter(x => x !== g); pinta();
   } else if (g.ultimo && await sacar('partidas', g.id)) {
     const r = await pregunta(g.nombre, [['seguir', 'Continuar'], ['cero', 'Empezar de cero'], ['', 'Cancelar']]);
@@ -237,8 +240,12 @@ addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.len
 async function jugar(g, seguir) {
   if (actual) return;
   actual = g;
-  $('carga').textContent = 'Encendiendo la consola…'; $('carga').hidden = false; $('juego').hidden = false;
+  $('carga').textContent = 'Encendiendo la consola…'; $('carga').hidden = false; $('juego').hidden = false; $('juego').classList.toggle('web', !!g.web);
   try {
+    if (g.web) { // juego hecho para la web: trae sus propios controles y guarda su avance
+      marco = document.createElement('iframe'); marco.allow = 'gamepad; autoplay; fullscreen'; marco.title = g.nombre; marco.src = g.web; $('juego').append(marco);
+      g.ultimo = Date.now(); await poner('fichas', g.id, g); try { history.pushState({ juego: 1 }, ''); } catch {} return;
+    }
     const rom = g.url ? await fetch(g.url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }) : await sacar('roms', g.id);
     if (!rom) throw 0;
     const estado = seguir ? await sacar('partidas', g.id) : null;
@@ -268,7 +275,7 @@ addEventListener('popstate', salir);
 addEventListener('message', async e => {
   if (!marco || e.source !== marco.contentWindow) return;
   const m = e.data || {}, g = actual;
-  if (m.retro === 'listo') marco.contentWindow.postMessage(marco.datos, '*');
+  if (m.retro === 'listo' && marco.datos) marco.contentWindow.postMessage(marco.datos, '*');
   if (m.retro === 'progreso' && !$('carga').hidden) $('carga').textContent = `Preparando ${CONSOLAS[g.sistema].n}: ${m.mb.toFixed(1)} MB`;
   if (m.retro === 'jugando') { $('carga').hidden = true; marco.datos = null; marco.focus(); }
   if (m.retro === 'error') { cierra(); avisa(m.texto); }
@@ -324,10 +331,10 @@ setInterval(() => {
   juegos = fichas.filter(g => CONSOLAS[g.sistema] && !g.incluido);
   try { // juegos.json: juegos que vienen con la página (homebrew libre)
     for (const x of await (await fetch('juegos.json')).json()) {
-      const s = consolaDe(x.archivo); if (!s) continue;
-      const id = 'i-' + x.archivo.replace(/[^\w.-]/g, '_'), previa = fichas.find(f => f.id === id);
+      const s = x.web ? 'web' : consolaDe(x.archivo); if (!s) continue;
+      const id = 'i-' + (x.web || x.archivo).replace(/[^\w.-]/g, '_'), previa = fichas.find(f => f.id === id);
       if (previa?.oculto) continue;
-      juegos.push({ nombre: x.nombre, ...previa, id, archivo: 'juego.' + extDe(x.archivo), sistema: s, incluido: true, url: x.archivo, portada: x.portada });
+      juegos.push({ nombre: x.nombre, ...previa, id, archivo: x.web ? '' : 'juego.' + extDe(x.archivo), sistema: s, incluido: true, url: x.archivo, web: x.web, portada: x.portada });
     }
   } catch {}
   pinta();
