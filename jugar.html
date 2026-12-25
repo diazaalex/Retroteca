@@ -13,6 +13,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none
 <body>
 <div id="pantalla"></div>
 <script src="emulador.js"></script>
+<script src="sala.js"></script>
 <script>
 {
 // Esta página vive dentro de index.html: recibe el juego, lo corre y le regresa la partida guardada.
@@ -27,7 +28,7 @@ const SISTEMAS = {
 // El iPad se anuncia como Mac, por eso se pregunta por la pantalla táctil y no por el nombre.
 const TACTIL = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer:coarse)').matches;
 const hayControl = () => [...(navigator.getGamepads?.() || [])].some(Boolean);
-let sistema, emu, listo = false;
+let sistema, emu, listo = false, sala = null, copia = null, ext = '';
 
 // Los núcleos vienen junto a la app (js + wasm), no de un servidor ajeno.
 async function traer(url) {
@@ -77,7 +78,7 @@ for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => 
 }, true);
 
 async function iniciar(d) {
-  sistema = d.sistema;
+  sistema = d.sistema; ext = d.archivo.split('.').pop();
   let idioma;
   try { idioma = await (await fetch('es.json')).json(); } catch {}
   emu = new EmulatorJS('#pantalla', {
@@ -111,10 +112,53 @@ async function iniciar(d) {
   });
 }
 
+// ---------- Jugar con alguien: imagen y sonido para el jugador 2 ----------
+function pistas() {
+  if (copia) return copia.flujo;
+  const lz = document.createElement('canvas'), cx = lz.getContext('2d', { alpha: false });
+  copia = { vivo: true, fuentes: new Set() };
+  const pinta = () => {
+    if (!copia) return;
+    const c = emu.canvas, W = c.width, H = c.height;
+    if (W && H) {
+      const a = emu.gameManager.getVideoDimensions('aspect') || 4 / 3; // se recortan las orillas negras (en vertical el juego va pegado arriba)
+      const w = Math.min(W, H * a), h = w / a, alto = 480, ancho = Math.round(alto * a / 2) * 2;
+      if (lz.width !== ancho || lz.height !== alto) { lz.width = ancho; lz.height = alto; }
+      cx.drawImage(c, (W - w) / 2, H > W ? 0 : (H - h) / 2, w, h, 0, 0, ancho, alto);
+    }
+    copia.cuadro = requestAnimationFrame(pinta);
+  };
+  lz.width = 640; lz.height = 480; cx.fillRect(0, 0, 640, 480); pinta();
+  copia.flujo = lz.captureStream(60);
+  const v = copia.flujo.getVideoTracks()[0]; try { v.contentHint = 'motion'; } catch {}
+  try {
+    const al = emu.Module.AL.currentCtx, sal = al.audioCtx.createMediaStreamDestination();
+    const une = () => al.sources.forEach(s => { if (s?.gain && !copia.fuentes.has(s.gain)) { copia.fuentes.add(s.gain); s.gain.connect(sal); } });
+    if (al.gain) { copia.fuentes.add(al.gain); al.gain.connect(sal); } else une(); if (!al.gain) copia.reloj = setInterval(une, 1000); copia.sal = sal;
+    copia.flujo.addTrack(sal.stream.getAudioTracks()[0]);
+  } catch {}
+  return copia.flujo;
+}
+function cierraSala() {
+  sala?.cierra(); sala = null;
+  if (copia) { cancelAnimationFrame(copia.cuadro); clearInterval(copia.reloj); copia.fuentes.forEach(g => { try { g.disconnect(copia.sal); } catch {} }); const f = copia.flujo; copia = null; setTimeout(() => f.getTracks().forEach(t => t.stop()), 250); }
+}
+function abreSala() {
+  if (sala || !emu) return;
+  sala = salaAnfitrion({
+    pistas, info: { tipo: ext === 'sms' ? 'sms' : sistema },
+    boton: (i, v) => { try { emu.gameManager.simulateInput(1, i, v); } catch {} },
+    estado: (e, codigo) => { if (e === 'error') cierraSala(); avisar('sala', { estado: e, codigo }); }
+  });
+}
+addEventListener('pagehide', cierraSala);
+
 addEventListener('message', e => {
   if (e.source !== parent || !e.data) return;
   if (e.data.retro === 'iniciar') iniciar(e.data).catch(() => avisar('error', { texto: 'Este juego no se pudo abrir.' }));
-  if (e.data.retro === 'salir') guardar('adios');
+  if (e.data.retro === 'abresala') abreSala();
+  if (e.data.retro === 'cierrasala') cierraSala();
+  if (e.data.retro === 'salir') { cierraSala(); guardar('adios'); }
 });
 setInterval(() => listo && !document.hidden && guardar('autoguardado'), 20000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && listo) guardar('autoguardado'); });

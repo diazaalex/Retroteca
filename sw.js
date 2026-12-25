@@ -1,6 +1,6 @@
 // Guarda la app en el aparato para jugar sin internet. Si cambias un emulador, sube el número de CACHE.
-const CACHE = 'retroteca-4';
-const BASE = ['index.html', 'jugar.html', 'emulador.js', 'emulador.css', 'es.json', 'juegos.json', 'manifest.json', 'icono.png', 'viborita.nes', 'tres-golpes.gba', 'tres-golpes.png',
+const CACHE = 'retroteca-5';
+const BASE = ['index.html', 'jugar.html', 'sala.html', 'sala.js', 'duelo.nes', 'emulador.js', 'emulador.css', 'es.json', 'juegos.json', 'manifest.json', 'icono.png', 'viborita.nes', 'tres-golpes.gba', 'tres-golpes.png',
   ...['nes', 'snes', 'gb', 'gba', 'sega'].flatMap(s => [`nucleo-${s}.js`, `nucleo-${s}.wasm`])];
 // Tres Golpes 3D: si alguno falta, lo demás se guarda igual
 const G3 = ['.html', '.js', '.jpg', '-juego.js', '-planos.js', '-luz.js', '-motor.js', '-ciudad.js', '-interiores.js', '-gente.js', '-autos.js', '-efectos.js', '-audio.js', '-datos.json', '-gente.json', '-gente.bin', '-anim.json', '-anim.bin', '-autos.json', '-autos.bin', '-tex.jpg', '-texn.jpg', '-hojas.jpg', '-hojasa.png', '-lineas.png', '-suelo.png', '-retratos.jpg', '-escenas.jpg', '-fotos.bin'].map(x => 'golpes3d' + x).concat('three.module.min.js');

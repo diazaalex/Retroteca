@@ -38,6 +38,7 @@ h1{font:600 clamp(38px,7vw,52px)/1.05 "Pixelify Sans",Rubik,monospace;margin:0;f
 </style>
 <header>
   <h1>Retroteca</h1>
+  <button class="soft" id="entrar">Entrar a una sala</button>
   <button class="soft" id="editar" aria-pressed="false">Editar</button>
   <button class="main" id="agregar">Agregar juegos</button>
   <input type="file" id="archivos" multiple hidden>
@@ -69,6 +70,7 @@ footer h2{font:600 24px/1.1 "Pixelify Sans",Rubik,monospace;margin:0 0 6px}foote
 <footer>
   <section><h2>Qué archivos lee</h2><p>NES, SNES, Game Boy y Color, GBA, Mega Drive, Master System y Game Gear. También en .zip.</p></section>
   <section><h2>Tus partidas</h2><p>Se guardan solas en este aparato. Al volver a un juego sigues donde te quedaste.</p></section>
+  <section><h2>Jugar con alguien</h2><p>Abre un juego de NES, SNES o Sega para dos, toca «Jugar con alguien» y pasa el código. En el otro aparato se toca «Entrar a una sala».</p></section>
   <section><h2>Para salir</h2><p>Botón «Juegos», tecla Esc, o mantén Select y Start un segundo en el control. <a href="licencias.txt">Licencias</a></p></section>
 </footer>
 
@@ -76,16 +78,19 @@ footer h2{font:600 24px/1.1 "Pixelify Sans",Rubik,monospace;margin:0 0 6px}foote
 #juego{position:fixed;inset:0;background:#000;z-index:5}
 #juego iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media(orientation:portrait){#juego iframe{top:calc(62px + env(safe-area-inset-top));height:calc(100% - 62px - env(safe-area-inset-top))}}
-#juego.web iframe{top:0;height:100%}#juego.web #salir{display:none}
-#salir{position:absolute;z-index:2;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));background:#000a;color:#fff;border:2px solid #fff6;border-radius:10px;padding:0 14px;opacity:.6}
+#juego.web iframe{top:0;height:100%}#juego.web #barra{display:none}
+#barra{position:absolute;z-index:2;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));display:flex;gap:8px}
+#barra button{background:#000a;color:#fff;border:2px solid #fff6;border-radius:10px;padding:0 14px;opacity:.6}#duo.on{background:#1d6b3a;opacity:.85}
+#snum{font:600 64px/1 "Pixelify Sans",Rubik,monospace;letter-spacing:.12em;margin:4px 0 12px}#stxt{margin:0}
 #carga{position:absolute;inset:0;z-index:1;display:grid;place-content:center;text-align:center;background:#24090a;color:#ffe2a0;font-size:20px;padding:24px}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,420px)}dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 12px;font-size:21px;line-height:1.25;overflow-wrap:anywhere}
 dialog input{width:100%;font:17px Rubik,system-ui,sans-serif;padding:11px;border:2px solid currentColor;border-radius:8px;background:transparent;color:inherit}
-#ops{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#ops,.ops{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 #aviso{position:fixed;z-index:9;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;background:#2a1210;color:#ffe2a0;padding:12px 18px;border-radius:10px}
 </style>
-<div id="juego" hidden><div id="carga" role="status"></div><button id="salir">Juegos</button></div>
+<div id="juego" hidden><div id="carga" role="status"></div><div id="barra"><button id="salir">Juegos</button><button id="duo" hidden>Jugar con alguien</button></div></div>
+<dialog id="sala"><h2 id="stit"></h2><p id="snum" hidden></p><p id="stxt" role="status"></p><div class="ops"><button class="main" id="sver">Listo</button><button class="soft" id="slink" hidden>Compartir enlace</button><button class="soft" id="sfin">Cerrar sala</button></div></dialog>
 <dialog id="dlg"><h2 id="dtit"></h2><input id="dtxt" maxlength="80" aria-label="Nombre del juego" hidden><div id="ops"></div></dialog>
 <div id="aviso" role="status" hidden></div>
 
@@ -181,7 +186,8 @@ $('estante').onclick = async e => {
     if (r) jugar(g, r === 'seguir');
   } else jugar(g, false);
 };
-function pregunta(titulo, ops, texto) {
+function pregunta(titulo, ops, texto, num) {
+  $('dtxt').inputMode = num ? 'numeric' : 'text'; $('dtxt').maxLength = num ? 4 : 80; $('dtxt').setAttribute('aria-label', num ? 'Código de la sala' : 'Nombre del juego');
   $('dtit').textContent = titulo; $('dtxt').hidden = texto === undefined; $('dtxt').value = texto || '';
   $('ops').innerHTML = ops.map(([v, t], i) => `<button class="${i ? 'soft' : 'main'}" value="${v}">${t}</button>`).join('');
   $('dlg').returnValue = ''; $('dlg').showModal(); (texto === undefined ? $('ops').firstChild : $('dtxt')).focus();
@@ -258,7 +264,43 @@ async function jugar(g, seguir) {
     try { history.pushState({ juego: 1 }, ''); } catch {}
   } catch { cierra(); avisa('No se pudo abrir este juego.'); }
 }
+// ---------- Jugar con alguien ----------
+let salaEs = '', salaCod = '';
+const dosJug = g => !g.sala && ['nes', 'snes', 'sega'].includes(g.sistema) && !/\.gg$/i.test(g.archivo);
+function pintaSala(e, cod) {
+  salaEs = e; salaCod = cod || '';
+  $('duo').textContent = e === 'conectada' ? 'J2 ✓' : e === 'abierta' ? 'Sala ' + cod : 'Jugar con alguien';
+  $('duo').classList.toggle('on', e === 'conectada');
+  $('stit').textContent = { abriendo: 'Abriendo la sala…', abierta: 'Código de la sala', conectada: 'Ya están conectados', error: 'No se pudo abrir la sala' }[e] || '';
+  $('snum').hidden = $('slink').hidden = e !== 'abierta'; $('snum').textContent = cod || '';
+  $('stxt').textContent = { abriendo: '', abierta: 'En el otro aparato abre Retroteca, toca «Entrar a una sala» y escribe este código.', conectada: 'La otra persona es el jugador 2. Elige el modo de dos jugadores en el juego.', error: /claude/.test(location.hostname) ? 'Las salas solo funcionan en tu página de GitHub, no dentro de Claude.' : 'Revisa tu internet e intenta otra vez.' }[e] || '';
+  $('sver').textContent = e === 'conectada' ? 'Jugar' : e === 'error' ? 'Intentar otra vez' : 'Volver al juego';
+  $('sfin').textContent = e === 'error' ? 'Cancelar' : 'Cerrar sala';
+}
+const abreSala = () => { pintaSala('abriendo'); marco?.contentWindow?.postMessage({ retro: 'abresala' }, '*'); };
+$('duo').onclick = () => { if (!salaEs || salaEs === 'error') abreSala(); if (!$('sala').open) $('sala').showModal(); $('sver').focus(); };
+$('sver').onclick = () => { if (salaEs === 'error') abreSala(); else $('sala').close(); };
+$('sfin').onclick = () => { marco?.contentWindow?.postMessage({ retro: 'cierrasala' }, '*'); pintaSala(''); $('sala').close(); };
+$('sala').onclose = () => { if (salaEs === 'error') pintaSala(''); marco?.focus(); };
+$('slink').onclick = async () => {
+  const url = location.href.split(/[?#]/)[0] + '?sala=' + salaCod;
+  try { if (navigator.share) await navigator.share({ title: 'Retroteca', text: `Juega conmigo en Retroteca. Código: ${salaCod}`, url }); else { await navigator.clipboard.writeText(url); avisa('Enlace copiado'); $('sala').close(); } } catch (e) { if (e?.name !== 'AbortError') avisa('No se pudo compartir. Pasa el código ' + salaCod); }
+};
+async function entrar(cod) {
+  if (actual) return;
+  const r = await pregunta(cod ? `¿Entrar a la sala ${cod}?` : 'Código de la sala', [['ok', 'Entrar'], ['', 'Cancelar']], cod ? undefined : '', !cod);
+  if (r !== 'ok') return;
+  const c = cod || $('dtxt').value.replace(/\D/g, '');
+  if (c.length !== 4) return avisa('El código tiene 4 números.');
+  actual = { sala: c, sistema: 'nes', nombre: 'Sala ' + c }; $('duo').hidden = true;
+  $('carga').textContent = 'Entrando a la sala…'; $('carga').hidden = false; $('juego').hidden = false; $('juego').classList.remove('web');
+  marco = document.createElement('iframe'); marco.allow = 'gamepad; autoplay; fullscreen'; marco.title = 'Jugador 2';
+  marco.datos = { retro: 'iniciar', codigo: c }; marco.src = 'sala.html'; $('juego').append(marco);
+  try { history.pushState({ juego: 1 }, ''); } catch {}
+}
+$('entrar').onclick = () => entrar();
 function cierra() {
+  pintaSala(''); $('duo').hidden = true; if ($('sala').open) $('sala').close();
   clearTimeout(cierre); cierre = 0;
   marco?.remove(); marco = null; const g = actual; actual = null;
   $('juego').hidden = true; pinta();
@@ -277,7 +319,8 @@ addEventListener('message', async e => {
   const m = e.data || {}, g = actual;
   if (m.retro === 'listo' && marco.datos) marco.contentWindow.postMessage(marco.datos, '*');
   if (m.retro === 'progreso' && !$('carga').hidden) $('carga').textContent = `Preparando ${CONSOLAS[g.sistema].n}: ${m.mb.toFixed(1)} MB`;
-  if (m.retro === 'jugando') { $('carga').hidden = true; marco.datos = null; marco.focus(); }
+  if (m.retro === 'jugando') { $('carga').hidden = true; marco.datos = null; marco.focus(); $('duo').hidden = !dosJug(g); }
+  if (m.retro === 'sala' && (salaEs || m.estado === 'error')) { const nueva = m.estado === 'conectada' && salaEs !== 'conectada', sola = salaEs === 'conectada' && m.estado === 'abierta'; pintaSala(m.estado, m.codigo); if (nueva && !$('sala').open) avisa('Jugador 2 conectado'); if (sola) avisa('El jugador 2 se desconectó. La sala sigue abierta.'); }
   if (m.retro === 'error') { cierra(); avisa(m.texto); }
   if (m.retro === 'pedirsalir') salir();
   if ((m.retro === 'autoguardado' || m.retro === 'adios')) {
@@ -289,10 +332,10 @@ addEventListener('message', async e => {
 
 // ---------- Moverse con flechas (control de la tele) o con el control de juegos ----------
 function mueve(dx, dy) {
-  const raiz = $('dlg').open ? $('dlg') : document;
-  const els = [...raiz.querySelectorAll('button,a[href]')].filter(x => x.offsetParent && !$('juego').contains(x));
+  const abierto = [$('dlg'), $('sala')].find(d => d.open), raiz = abierto || document;
+  const els = [...raiz.querySelectorAll('button,a[href]')].filter(x => x.getClientRects().length && !$('juego').contains(x));
   const a = document.activeElement;
-  if (!els.includes(a)) return ($('dlg').open ? els[0] : document.querySelector('.cart') || els[0])?.focus();
+  if (!els.includes(a)) return (abierto ? els[0] : document.querySelector('.cart') || els[0])?.focus();
   const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   let mejor, min = Infinity;
   for (const x of els) {
@@ -305,7 +348,7 @@ function mueve(dx, dy) {
   mejor?.focus(); mejor?.scrollIntoView({ block: 'nearest' });
 }
 addEventListener('keydown', e => {
-  if (actual) { if (e.key === 'Escape' || e.keyCode === 461 || e.keyCode === 10009) { e.preventDefault(); salir(); } return; }
+  if (actual && !$('sala').open) { if (e.key === 'Escape' || e.keyCode === 461 || e.keyCode === 10009) { e.preventDefault(); salir(); } return; }
   if (e.target.id === 'dtxt') return;
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (d) { e.preventDefault(); mueve(...d); }
@@ -316,9 +359,9 @@ setInterval(() => {
   if (!g || document.hidden) return;
   const b = i => g.buttons[i]?.pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
   const t = b(14) || ax < -.6 ? 'i' : b(15) || ax > .6 ? 'd' : b(12) || ay < -.6 ? 'a' : b(13) || ay > .6 ? 'b' : b(0) ? 'ok' : b(1) ? 'no' : '';
-  if (t !== antes && t && !actual) {
+  if (t !== antes && t && (!actual || $('sala').open)) {
     if (t === 'ok') document.activeElement?.click?.();
-    else if (t === 'no') $('dlg').open && $('dlg').close('');
+    else if (t === 'no') { for (const d of [$('dlg'), $('sala')]) if (d.open) d.close(''); }
     else mueve(...{ i: [-1, 0], d: [1, 0], a: [0, -1], b: [0, 1] }[t]);
   }
   antes = t;
@@ -338,6 +381,8 @@ setInterval(() => {
     }
   } catch {}
   pinta();
+  const cod = new URLSearchParams(location.search).get('sala');
+  if (/^\d{4}$/.test(cod || '')) { try { history.replaceState(null, '', location.pathname); } catch {} entrar(cod); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 }

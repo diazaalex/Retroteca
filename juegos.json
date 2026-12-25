@@ -1,5 +1,6 @@
 [
   { "nombre": "Tres Golpes 3D", "web": "golpes3d.html", "portada": "golpes3d.jpg" },
   { "nombre": "Tres Golpes", "archivo": "tres-golpes.gba", "portada": "tres-golpes.png" },
+  { "nombre": "Duelo", "archivo": "duelo.nes" },
   { "nombre": "Viborita", "archivo": "viborita.nes" }
 ]

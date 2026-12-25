@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Jugador 2</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ffe2a0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:600 18px/1.4 system-ui,sans-serif}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#msj{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;background:#24090aee;font-size:20px}
+#msj[hidden],#mando[hidden],#otra[hidden]{display:none}
+#msj span{max-width:22em}
+button{font:inherit;min-height:48px;padding:0 22px;border:0;border-radius:10px;background:#d8342b;color:#fff}
+#mando{position:absolute;inset:0;z-index:1}
+#mando i{position:absolute;box-sizing:border-box;font-style:normal;display:grid;place-items:center;color:#fff;background:#fff3;border:2px solid #fff8;border-radius:50%;width:var(--d);height:var(--d);font-size:calc(var(--d)*.36);transform:translate(-50%,-50%)}
+#mando i.l{width:76px;height:36px;border-radius:18px;font-size:14px}
+#mando i.on{background:#fffa;color:#000}
+#cruz{position:absolute;width:var(--c);height:var(--c);transform:translate(-50%,-50%)}
+#cruz b{position:absolute;background:#fff3;border:2px solid #fff8;box-sizing:border-box;width:34%;height:34%;border-radius:9px}
+#cruz b.on{background:#fffa}
+#cruz b:nth-child(1){left:33%;top:0}#cruz b:nth-child(2){left:33%;bottom:0}#cruz b:nth-child(3){left:0;top:33%}#cruz b:nth-child(4){right:0;top:33%}
+@media(orientation:portrait){body.tactil video{height:52%}}
+</style>
+</head>
+<body>
+<video id="v" playsinline autoplay></video>
+<div id="mando" hidden></div>
+<div id="msj" role="status"><span id="txt">Buscando la sala…</span><button id="otra" hidden>Intentar otra vez</button></div>
+<script src="sala.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), v = $('v');
+const avisar = (tipo, d = {}) => parent.postMessage({ retro: tipo, ...d }, '*');
+const TACTIL = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer:coarse)').matches;
+const hayControl = () => [...(navigator.getGamepads?.() || [])].some(Boolean);
+// número = botón del emulador; x,y = lugar en el grupo de la derecha, en tamaños de botón
+const MANDOS = {
+  nes:  [['B', 0, -.6, .3], ['A', 8, .6, -.1]],
+  sms:  [['1', 0, -.6, .3], ['2', 8, .6, -.1]],
+  snes: [['Y', 1, -1.05, 0], ['X', 9, 0, -1], ['A', 8, 1.05, 0], ['B', 0, 0, 1]],
+  sega: [['A', 1, -1.15, .75], ['B', 0, 0, .55], ['C', 8, 1.15, .35], ['X', 10, -1.15, -.45], ['Y', 9, 0, -.65], ['Z', 11, 1.15, -.85]]
+};
+let tipo = 'nes', sala, tactos = new Map(), zonas = [], teclas = 0, control = 0, codigo = '';
+const dedos = () => { // qué botones tocan los dedos ahora
+  let m = 0;
+  for (const p of tactos.values()) for (const z of zonas) {
+    const dx = p.x - z.x, dy = p.y - z.y, r = Math.hypot(dx, dy);
+    if (z.cruz) { if (r < z.r && r > z.r * .16) { const a = Math.abs(dx), b = Math.abs(dy); if (a > b * .42) m |= dx < 0 ? 64 : 128; if (b > a * .42) m |= dy < 0 ? 16 : 32; } }
+    else if (z.largo ? Math.abs(dx) < 44 && Math.abs(dy) < 28 : r < z.r) m |= 1 << z.b;
+  }
+  return m;
+};
+function manda() {
+  const t = dedos(); sala?.botones(t | teclas | control);
+  for (const z of zonas) if (z.cruz) [...z.el.children].forEach((b, i) => b.classList.toggle('on', t >> (4 + i) & 1)); else z.el.classList.toggle('on', t >> z.b & 1);
+}
+function dibuja() {
+  const W = innerWidth, H = innerHeight, alto = H > W, m = $('mando');
+  const ver = TACTIL && !hayControl(); m.hidden = !ver; document.body.classList.toggle('tactil', ver);
+  m.innerHTML = ''; zonas = []; if (!ver) return;
+  const seis = tipo === 'sega', d = Math.max(46, Math.min(seis ? 66 : 78, (alto ? W : H) * (seis ? .135 : tipo === 'snes' ? .145 : .17))), c = Math.max(130, Math.min(200, (alto ? W : H) * .37));
+  const cy = alto ? H * .52 + (H * .48 - 60) * .5 : H * .6, bajo = 'max(0px,env(safe-area-inset-bottom))';
+  const pon = (t, b, x, y, largo) => { const e = document.createElement('i'); e.textContent = t; if (largo) e.className = 'l'; e.style.cssText = `--d:${d}px;left:${x}px;top:${y}px`; m.append(e); zonas.push({ el: e, b, x, y, r: d * .62, largo }); };
+  const cz = document.createElement('div'); cz.id = 'cruz'; cz.innerHTML = '<b></b><b></b><b></b><b></b>'; cz.style.cssText = `--c:${c}px;left:${c / 2 + 16}px;top:${cy}px`; m.append(cz);
+  zonas.push({ el: cz, cruz: true, x: c / 2 + 16, y: cy, r: c * .72 });
+  const paso = seis ? 1.1 : 1.02, bx = W - 16 - d * (tipo === 'snes' ? 1.6 : seis ? 1.8 : 1.15);
+  for (const [t, b, x, y] of MANDOS[tipo]) pon(t, b, bx + x * d * paso, cy + y * d * paso);
+  const py = H - 34, medio = W / 2;
+  if (tipo !== 'sms') { if (tipo !== 'sega') pon('Select', 2, medio - 46, py, true); pon('Start', 3, tipo === 'sega' ? medio : medio + 46, py, true); }
+  if (tipo === 'snes') { const ly = cy - c / 2 - 34; pon('L', 10, 60, ly, true); pon('R', 11, W - 60, ly, true); }
+}
+addEventListener('resize', () => { tactos.clear(); dibuja(); manda(); });
+addEventListener('gamepadconnected', dibuja); addEventListener('gamepaddisconnected', () => { control = 0; dibuja(); manda(); });
+for (const t of ['pointerdown', 'pointermove']) addEventListener(t, e => {
+  if (e.pointerType === 'mouse' || (t === 'pointermove' && !tactos.has(e.pointerId))) return;
+  tactos.set(e.pointerId, { x: e.clientX, y: e.clientY }); manda();
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { tactos.delete(e.pointerId); manda(); });
+for (const t of ['touchstart', 'touchmove', 'contextmenu']) document.addEventListener(t, e => { if (!e.target.closest?.('button')) e.preventDefault(); }, { passive: false });
+// Teclado: flechas, Z, X, A, S, Q, W, Enter y V
+const TEC = { ArrowUp: 4, ArrowDown: 5, ArrowLeft: 6, ArrowRight: 7, KeyX: 8, KeyZ: 0, KeyA: 1, KeyS: 9, KeyQ: 10, KeyW: 11, Enter: 3, KeyV: 2 };
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack' || e.keyCode === 461 || e.keyCode === 10009) { e.preventDefault(); return avisar('pedirsalir'); }
+  if (!$('msj').hidden) return;
+  if (e.code in TEC) { e.preventDefault(); teclas |= 1 << TEC[e.code]; manda(); }
+});
+addEventListener('keyup', e => { if (e.code in TEC) { teclas &= ~(1 << TEC[e.code]); manda(); } });
+addEventListener('blur', () => { teclas = 0; tactos.clear(); manda(); });
+let desde = 0;
+setInterval(() => {
+  const g = [...(navigator.getGamepads?.() || [])].find(Boolean); let m = 0;
+  if (g) {
+    const b = i => g.buttons[i]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0;
+    [[0, 0], [1, 8], [2, 1], [3, 9], [4, 10], [5, 11], [8, 2], [9, 3], [12, 4], [13, 5], [14, 6], [15, 7]].forEach(([i, r]) => { if (b(i)) m |= 1 << r; });
+    if (x < -.5) m |= 64; if (x > .5) m |= 128; if (y < -.5) m |= 16; if (y > .5) m |= 32;
+    if (b(8) && b(9)) { desde ||= Date.now(); if (Date.now() - desde > 1000) { desde = Infinity; avisar('pedirsalir'); } } else desde = 0;
+  }
+  if (m !== control) { control = m; manda(); }
+}, 8);
+// El sonido puede necesitar un toque para empezar
+const suena = () => { if (v.srcObject && (v.muted || v.paused)) { v.muted = false; v.play().catch(() => {}); } };
+for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, suena, true);
+const dice = (t, boton) => { $('msj').hidden = !t; $('txt').textContent = t || ''; $('otra').hidden = !boton; };
+const TEXTOS = {
+  buscando: 'Buscando la sala…', conectando: 'Conectando con el otro aparato…',
+  nadie: 'Nadie contesta en esta sala. Revisa el código y que la otra persona tenga el juego abierto.',
+  llena: 'Ya hay alguien jugando en esta sala.',
+  fin: 'La otra persona cerró la sala.',
+  error: /claude/.test(location.hostname) ? 'Las salas solo funcionan en tu página de GitHub, no dentro de Claude.' : 'No se pudo entrar. Revisa tu internet.',
+  sinruta: 'Los dos aparatos no lograron conectarse. Prueben con los dos en el mismo WiFi.'
+};
+let ahora = '';
+function entra() {
+  sala?.cierra(); dice(TEXTOS.buscando); ahora = '';
+  sala = salaInvitado(codigo, {
+    video: s => { if (v.srcObject !== s) v.srcObject = s; v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); },
+    info: m => { if (m.tipo && MANDOS[m.tipo]) { tipo = m.tipo; dibuja(); } if ('pausa' in m) dice(m.pausa ? 'En pausa: la otra persona salió un momento.' : ''); },
+    estado: e => { if (e === ahora) return; if (e === 'buscando' && ahora === 'nadie') return; ahora = e; dice(e === 'conectado' ? '' : TEXTOS[e], ['fin', 'sinruta', 'error'].includes(e)); if (e !== 'conectado') { teclas = 0; } }
+  });
+}
+$('otra').onclick = entra;
+addEventListener('message', e => {
+  if (e.source !== parent || !e.data) return;
+  if (e.data.retro === 'iniciar') { codigo = e.data.codigo; entra(); dibuja(); avisar('jugando'); focus(); }
+  if (e.data.retro === 'salir') { sala?.cierra(); setTimeout(() => avisar('adios'), 60); }
+});
+addEventListener('pagehide', () => sala?.cierra());
+avisar('listo');
+}
+</script>
+</body>
+</html>
