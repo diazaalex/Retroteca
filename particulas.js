@@ -1,0 +1,15 @@
+/** Polvo, humo y marcas de llanta: un solo lote de puntos y uno de calcas, reutilizados en círculo. */
+import * as THREE from 'three';
+
+const N = 260, M = 420;
+export class Particulas {
+  constructor(escena) {
+    this.i = 0; this.v = new Float32Array(N * 3); this.g0 = new Float32Array(N); const g = this.geo = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['datos', 4], ['tinte', 3]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage)); // datos: edad, vida, tamaño, opacidad
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { alto: { value: 700 }, luz: { value: 1 } }, vertexShader: 'attribute vec4 datos; attribute vec3 tinte; uniform float alto; varying float a; varying vec3 c; void main(){ float t = datos.x / max(datos.y, .001); a = t >= 1. || datos.y <= 0. ? 0. : datos.w * (1. - t) * smoothstep(0., .12, t); c = tinte; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = a > 0. ? min(220., datos.z * (1. + t * 2.2) * alto / max(.5, -p.z)) : 0.; }', fragmentShader: 'uniform float luz; varying float a; varying vec3 c; void main(){ float d = length(gl_PointCoord - .5) * 2.; float k = a * smoothstep(1., .15, d); if (k < .01) discard; gl_FragColor = vec4(c * luz, k); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' });
+    this.puntos = new THREE.Points(g, this.mat); this.puntos.frustumCulled = false; this.puntos.renderOrder = 20; escena.add(this.puntos);
+    this.marcas = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x141214, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), M); this.marcas.count = 0; this.k = 0; this.marcas.frustumCulled = false; escena.add(this.marcas); this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ';
+  }
+  emitir(x, y, z, vx, vy, vz, tam, vida, color, op) { const i = this.i++ % N, a = this.geo.attributes; a.position.setXYZ(i, x, y, z); a.datos.setXYZW(i, 0, vida, tam, op); a.tinte.setXYZ(i, ...color); this.v[i * 3] = vx; this.v[i * 3 + 1] = vy; this.v[i * 3 + 2] = vz; }
+  marca(x, y, z, giro, pend) { const i = this.k++ % M; this.o.position.set(x, y + 0.02, z); this.o.rotation.set(-Math.atan(pend), giro, 0); this.o.updateMatrix(); this.marcas.setMatrixAt(i, this.o.matrix); this.marcas.count = Math.min(M, this.k); this.marcas.instanceMatrix.needsUpdate = true; }
+  actualizar(dt, alto) { const a = this.geo.attributes, p = a.position.array, d = a.datos.array; let hay = false; for (let i = 0; i < N; i++) { if (d[i * 4] >= d[i * 4 + 1]) continue; hay = true; d[i * 4] += dt; for (let k = 0; k < 3; k++) { p[i * 3 + k] += this.v[i * 3 + k] * dt; this.v[i * 3 + k] *= 1 - 1.4 * dt; } } this.puntos.visible = hay; if (hay) for (const k in a) a[k].needsUpdate = true; this.mat.uniforms.alto.value = alto; }
+}

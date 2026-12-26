@@ -1,0 +1,15 @@
+RUMBO SONORA - origen de los recursos
+
+Modelos 3D, vehiculos, texturas, letreros, personajes, animaciones, sonidos y musica:
+originales, generados por el codigo de este proyecto. No se descarga ningun archivo.
+La radio improvisa melodias propias; no usa canciones existentes. Los nombres de
+negocios, vehiculos y ciudades son ficticios.
+
+Three.js .............. licencia MIT (threejs.org)
+Vite .................. licencia MIT (vite.dev)
+Letra Bungee .......... SIL Open Font License 1.1 (David Jonathan Ross)
+Letra Barlow Condensed  SIL Open Font License 1.1 (Jeremy Tribby)
+src/world/letras.json . 9 letras de Helvetiker (MgOpen), incluida con Three.js;
+                        se usan en las letras monumentales y en la ladera del cerro
+
+Carpeta reservada por si mas adelante se agregan archivos propios.

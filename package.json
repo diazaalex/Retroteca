@@ -1,0 +1,22 @@
+{
+  "name": "rumbo-sonora",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "description": "Rumbo Sonora: videojuego 3D de mundo abierto para navegador. Etapas 1 a 8.",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview --open",
+    "un-archivo": "vite build --mode un-archivo"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/bungee": "^6.0.0",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

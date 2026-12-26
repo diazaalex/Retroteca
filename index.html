@@ -1,391 +1,65 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
-<meta charset="utf-8">
-<title>Retroteca</title>
-<meta name="claude:search" content="Emulador web de consolas retro sin anuncios: NES, SNES, Game Boy, Game Boy Advance y Sega. Se cargan los juegos propios, aparecen como cartuchos en un estante y la partida sigue donde se quedó. Funciona con pantalla táctil, teclado, control Bluetooth o control de la tele. Incluye juegos propios: Tres Golpes 3D, de acción realista en una ciudad abierta con edificios donde se puede entrar y autos en primera persona; Tres Golpes, la versión vista desde arriba; y Viborita.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Retroteca">
-<meta name="theme-color" content="#f4b72f">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icono.png">
-<link rel="icon" href="icono.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Rubik:wght@400;600&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#f4b72f,#4a1712);--ink:light-dark(#2a1210,#ffe2a0);--shelf:light-dark(#b8421f,#24090a);--shelf2:light-dark(#8f2f14,#180506);--red:#d8342b;--card:light-dark(#fff6df,#32100d)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-button{font:600 17px/1.2 Rubik,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer;min-height:46px;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:4px solid light-dark(#2a1210,#fff);outline-offset:4px;border-radius:8px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<meta charset="UTF-8">
+<title>Rumbo Sonora</title>
+<meta name="claude:search" content="Videojuego 3D de mundo abierto en el navegador. Se recorren a pie, en moto, auto o camión dos ciudades mexicanas ficticias unidas por carretera, con tráfico, peatones, misiones de reparto, taxi y carreras, dinero, taller y garaje. Tiene día y noche, clima, primera y tercera persona y controles táctiles. Menú con estilo de cartel de baile en amarillo, rosa y turquesa. Juego de manejo, exploración, sandbox urbano.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1d1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8327c'/%3E%3Cpath d='M14 28V8a2 2 0 0 1 4 0v9h3v-4a1.6 1.6 0 0 1 3.2 0v6a2 2 0 0 1-2 2H18v7zM14 21h-4.2a2 2 0 0 1-2-2v-5a1.6 1.6 0 0 1 3.2 0v3h3z' fill='%23ffe23a'/%3E%3C/svg%3E">
 </head>
-<body>
-<style>
-header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:calc(20px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 16px max(20px,env(safe-area-inset-left));max-width:1240px;margin:auto}
-h1{font:600 clamp(38px,7vw,52px)/1.05 "Pixelify Sans",Rubik,monospace;margin:0;flex:1 1 200px}
-.main{background:var(--red);color:#fff;padding:0 22px;border-radius:10px;box-shadow:0 5px 0 #8c1a14}
-.main:active{transform:translateY(4px);box-shadow:0 1px 0 #8c1a14}
-.soft{padding:0 14px;border-radius:10px;border:2px solid currentColor}
-.soft[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#filtros{display:flex;flex-wrap:wrap;gap:8px;max-width:1240px;margin:auto;padding:0 20px 14px}
-#filtros button{padding:0 16px;border-radius:10px}
-#filtros button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-</style>
-<header>
-  <h1>Retroteca</h1>
-  <button class="soft" id="entrar">Entrar a una sala</button>
-  <button class="soft" id="editar" aria-pressed="false">Editar</button>
-  <button class="main" id="agregar">Agregar juegos</button>
-  <input type="file" id="archivos" multiple hidden>
-</header>
-<nav id="filtros" aria-label="Consolas"></nav>
+<body class="en-menu">
+<canvas id="juego" aria-label="Vista del juego"></canvas>
 
-<style>
-#estante{max-width:1240px;margin:auto;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));row-gap:34px;overflow-x:clip}
-.hueco:last-child::after{content:"";position:absolute;left:100%;bottom:-16px;width:1240px;height:16px;background:var(--shelf);box-shadow:0 7px 0 var(--shelf2)}
-.hueco{padding:22px 9px 0;position:relative;border-bottom:16px solid var(--shelf);box-shadow:0 7px 0 var(--shelf2)}
-.cart{display:block;width:100%;max-width:210px;margin:auto;padding:0;text-align:left;transition:transform .15s;transform-origin:bottom}
-.cart:hover,.cart:focus-visible{transform:translateY(-8px)}
-.caja{display:block;background:var(--c);color:#fff;border-radius:9px 9px 0 0;padding:11px 11px 0;box-shadow:inset 0 5px 0 #ffffff40,inset -7px 0 0 #00000026}
-.lomo{display:block;height:15px;margin:0 18%;background:repeating-linear-gradient(0deg,#00000038 0 3px,transparent 3px 6px)}
-.etq{display:block;margin-top:9px;background:#fff6df;color:#2a1210;border-radius:5px;overflow:hidden}
-.etq svg,.etq img{display:block;width:100%;height:auto;aspect-ratio:3/2;image-rendering:pixelated}.etq img[src$='.jpg']{image-rendering:auto}
-.nom{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:43px;margin:6px 8px;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
-.pie{display:block;font-size:14px;font-weight:600;padding:6px 0 7px}
-.acc{display:flex;gap:6px;justify-content:center;padding-bottom:8px}
-.acc button{font-size:14px;padding:0 9px;background:var(--card);border-radius:8px}
-#vacio{max-width:1240px;margin:auto;padding:30px 20px;font-size:18px}
-footer{max-width:1240px;margin:44px auto 0;padding:0 20px calc(36px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px 36px}
-footer h2{font:600 24px/1.1 "Pixelify Sans",Rubik,monospace;margin:0 0 6px}footer p{margin:0}footer a{color:inherit}
-</style>
-<main>
-  <div id="estante"></div>
-  <p id="vacio" hidden>No hay juegos de esta consola. Toca «Agregar juegos» y elige los archivos.</p>
+<div id="hud">
+  <div id="ubica"><canvas id="minimapa" aria-hidden="true"></canvas><div><p id="zona">Nopalera</p><p id="contador"></p></div></div>
+  <div id="vida" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <div id="bolsa"><p id="dinero">$0</p><p id="reloj">8:00</p><p id="fps" hidden></p></div>
+  <div id="mision" hidden><b></b><p></p><span></span></div>
+  <div id="aviso" role="status"><span></span><b></b></div>
+  <p id="accion" hidden><kbd>E</kbd><span></span></p>
+  <div id="tablero" hidden><p><b>0</b> km/h</p><div id="gasolina" role="meter" aria-label="Combustible"><i></i></div><span id="auto"></span></div>
+  <p id="pistas"><kbd>W A S D</kbd> caminar <kbd>Shift</kbd> correr <kbd>Espacio</kbd> saltar <kbd>E</kbd> subir o usar <kbd>V</kbd> cámara <kbd>Esc</kbd> pausa y mapa</p>
+</div>
+
+<div id="tactil" hidden>
+  <div id="palanca" aria-label="Palanca de movimiento"><i></i></div>
+  <button id="t-pausa" type="button" aria-label="Pausa"><i></i><i></i></button>
+  <button id="t-camara" type="button">Cámara</button>
+  <button id="t-accion" type="button" hidden>Usar</button>
+  <button id="t-correr" class="pie" type="button" aria-pressed="false">Correr</button>
+  <button id="t-saltar" class="pie" type="button">Saltar</button>
+  <button id="t-gas" class="auto" type="button">Gas</button>
+  <button id="t-freno" class="auto" type="button">Freno</button>
+  <button id="t-mano" class="auto" type="button">Mano</button>
+  <button id="t-claxon" class="auto" type="button">Claxon</button>
+</div>
+
+<main id="menu">
+  <section id="m-inicio">
+    <p id="estado">Nopalera, Sonora</p>
+    <h1>Rumbo<br> Sonora</h1>
+    <p class="lema">Dos ciudades, una carretera y tu primer Chapulín. Trabaja, corre y arma tu garaje entre Nopalera y Villa Pitahaya.</p>
+    <div id="carga" role="progressbar" aria-label="Construyendo la ciudad"><i></i></div>
+    <button id="b-jugar" class="grande" type="button" disabled>Construyendo la ciudad</button>
+    <nav>
+      <button type="button" data-ir="mapa" id="b-mapa" hidden>Mapa</button>
+      <button type="button" data-ir="config">Configuración</button>
+      <button type="button" data-ir="controles">Controles</button>
+      <button type="button" id="b-plaza" hidden>Volver a la plaza</button>
+      <button type="button" id="b-completa" hidden>Pantalla completa</button>
+    </nav>
+    <p class="pie" id="resumen">Tu avance se guarda solo en este navegador.</p>
+  </section>
+  <section id="m-mapa" hidden><h2>Mapa</h2><p id="destino">Toca el mapa para marcar un destino.</p><canvas id="mapa"></canvas><ul id="leyenda"></ul><button type="button" class="grande" data-ir="inicio">Listo</button></section>
+  <section id="m-tienda" hidden><h2 id="t-nombre"></h2><p id="t-nota"></p><p id="t-dinero"></p><div id="t-lista"></div><button type="button" class="grande" id="t-salir">Salir</button></section>
+  <section id="m-config" hidden><h2>Configuración</h2><div id="opciones"></div><button type="button" class="grande" data-ir="inicio">Listo</button><button type="button" id="b-borrar">Borrar partida y empezar de cero</button></section>
+  <section id="m-controles" hidden><h2>Controles</h2>
+    <dl><dt>W A S D</dt><dd>Caminar o manejar</dd><dt>Shift</dt><dd>Correr</dd><dt>Espacio</dt><dd>Saltar, o freno de mano</dd><dt>E</dt><dd>Subir, bajar, entrar o aceptar trabajo</dd><dt>V</dt><dd>Primera o tercera persona</dd><dt>C</dt><dd>Cámara libre</dd><dt>H</dt><dd>Claxon</dd><dt>R</dt><dd>Regresar el auto a la calle</dd><dt>M</dt><dd>Mapa</dd><dt>Ratón y rueda</dt><dd>Ver y acercar</dd><dt>Esc</dt><dd>Pausa</dd></dl>
+    <p>Si el ratón no queda fijo, mantén presionado el clic y arrastra. En pantalla táctil usa la palanca para caminar o girar el volante, y los botones de la derecha para acelerar, frenar y subir.</p>
+    <button type="button" class="grande" data-ir="inicio">Listo</button></section>
 </main>
-<footer>
-  <section><h2>Qué archivos lee</h2><p>NES, SNES, Game Boy y Color, GBA, Mega Drive, Master System y Game Gear. También en .zip.</p></section>
-  <section><h2>Tus partidas</h2><p>Se guardan solas en este aparato. Al volver a un juego sigues donde te quedaste.</p></section>
-  <section><h2>Jugar con alguien</h2><p>Abre un juego de NES, SNES o Sega para dos, toca «Jugar con alguien» y pasa el código. En el otro aparato se toca «Entrar a una sala».</p></section>
-  <section><h2>Para salir</h2><p>Botón «Juegos», tecla Esc, o mantén Select y Start un segundo en el control. <a href="licencias.txt">Licencias</a></p></section>
-</footer>
-
-<style>
-#juego{position:fixed;inset:0;background:#000;z-index:5}
-#juego iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-@media(orientation:portrait){#juego iframe{top:calc(62px + env(safe-area-inset-top));height:calc(100% - 62px - env(safe-area-inset-top))}}
-#juego.web iframe{top:0;height:100%}#juego.web #barra{display:none}
-#barra{position:absolute;z-index:2;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));display:flex;gap:8px}
-#barra button{background:#000a;color:#fff;border:2px solid #fff6;border-radius:10px;padding:0 14px;opacity:.6}#duo.on{background:#1d6b3a;opacity:.85}
-#snum{font:600 64px/1 "Pixelify Sans",Rubik,monospace;letter-spacing:.12em;margin:4px 0 12px}#stxt{margin:0}
-#carga{position:absolute;inset:0;z-index:1;display:grid;place-content:center;text-align:center;background:#24090a;color:#ffe2a0;font-size:20px;padding:24px}
-dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,420px)}dialog::backdrop{background:#000a}
-dialog h2{margin:0 0 12px;font-size:21px;line-height:1.25;overflow-wrap:anywhere}
-dialog input{width:100%;font:17px Rubik,system-ui,sans-serif;padding:11px;border:2px solid currentColor;border-radius:8px;background:transparent;color:inherit}
-#ops,.ops{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-#aviso{position:fixed;z-index:9;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;background:#2a1210;color:#ffe2a0;padding:12px 18px;border-radius:10px}
-</style>
-<div id="juego" hidden><div id="carga" role="status"></div><div id="barra"><button id="salir">Juegos</button><button id="duo" hidden>Jugar con alguien</button></div></div>
-<dialog id="sala"><h2 id="stit"></h2><p id="snum" hidden></p><p id="stxt" role="status"></p><div class="ops"><button class="main" id="sver">Listo</button><button class="soft" id="slink" hidden>Compartir enlace</button><button class="soft" id="sfin">Cerrar sala</button></div></dialog>
-<dialog id="dlg"><h2 id="dtit"></h2><input id="dtxt" maxlength="80" aria-label="Nombre del juego" hidden><div id="ops"></div></dialog>
-<div id="aviso" role="status" hidden></div>
-
-<script>
-{
-const $ = id => document.getElementById(id);
-const CONSOLAS = {
-  nes:  { n: 'NES',              c: '#77716c', ext: ['nes', 'fds', 'unf'] },
-  snes: { n: 'SNES',             c: '#5b4a9c', ext: ['sfc', 'smc'] },
-  gb:   { n: 'Game Boy',         c: '#4c7a34', ext: ['gb', 'gbc'] },
-  gba:  { n: 'GBA',              c: '#23688f', ext: ['gba'] },
-  sega: { n: 'Sega',             c: '#2c2726', ext: ['md', 'smd', 'gen', 'sms', 'gg'] },
-  web:  { n: '3D',               c: '#a3452c', ext: [] }
-};
-const extDe = f => f.split('.').pop().toLowerCase();
-const consolaDe = f => Object.keys(CONSOLAS).find(k => CONSOLAS[k].ext.includes(extDe(f)));
-const limpio = f => f.split('/').pop().replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s*[\[(][^\])]*[\])]/g, '').trim() || 'Juego';
-let juegos = [], filtro = 'todos', editando = false, actual = null, marco = null, tAviso, cierre;
-
-function avisa(t) { $('aviso').textContent = t; $('aviso').hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').hidden = true, 5000); }
-
-// ---------- Biblioteca (IndexedDB; si el navegador no la permite, dura mientras esté abierta) ----------
-const mem = { fichas: new Map(), roms: new Map(), partidas: new Map() };
-const base = new Promise(ok => {
-  try {
-    const r = indexedDB.open('retroteca', 1);
-    r.onupgradeneeded = () => ['fichas', 'roms', 'partidas'].forEach(s => r.result.createObjectStore(s));
-    r.onsuccess = () => ok(r.result); r.onerror = () => ok(null);
-  } catch { ok(null); }
-});
-async function bd(tienda, modo, fn) {
-  const d = await base;
-  if (!d) return undefined;
-  return new Promise((ok, mal) => {
-    const t = d.transaction(tienda, modo), q = fn(t.objectStore(tienda));
-    t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => mal(t.error);
-  });
-}
-const poner = async (s, k, v) => (await base) ? bd(s, 'readwrite', o => o.put(v, k)) : void mem[s].set(k, v);
-const sacar = async (s, k) => (await base) ? bd(s, 'readonly', o => o.get(k)) : mem[s].get(k);
-const quitar = async (s, k) => (await base) ? bd(s, 'readwrite', o => o.delete(k)) : void mem[s].delete(k);
-const todas = async s => (await base) ? bd(s, 'readonly', o => o.getAll()) : [...mem[s].values()];
-
-// ---------- Estante ----------
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-function dibujo(g) {
-  if (g.portada) return `<img src="${esc(g.portada)}" alt="">`;
-  // un monito de píxeles distinto para cada juego
-  let h = 2166136261;
-  for (const c of g.nombre + g.sistema) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  const sig = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0, h ^= h >>> 13, h >>> 0);
-  const tono = sig() % 360, a = `hsl(${tono} 75% 42%)`, b = `hsl(${(tono + 150) % 360} 80% 60%)`;
-  let r = '';
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 5; x++) {
-    const v = sig() % 10; if (v > 5) continue;
-    const col = v < 2 ? '#fff' : b;
-    r += `<path fill="${col}" d="M${3 + x} ${1 + y}h1.02v1.02h-1.02z"/>`;
-    if (x < 4) r += `<path fill="${col}" d="M${11 - x} ${1 + y}h1.02v1.02h-1.02z"/>`;
-  }
-  return `<svg viewBox="0 0 15 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="${a}" d="M0 0h15v10H0z"/>${r}</svg>`;
-}
-function pinta() {
-  const hay = Object.keys(CONSOLAS).filter(k => juegos.some(g => g.sistema === k));
-  if (filtro !== 'todos' && !hay.includes(filtro)) filtro = 'todos';
-  $('filtros').innerHTML = hay.length < 2 ? '' : ['todos', ...hay].map(k =>
-    `<button data-f="${k}" aria-pressed="${k === filtro}">${k === 'todos' ? 'Todos' : CONSOLAS[k].n}</button>`).join('');
-  const lista = juegos.filter(g => filtro === 'todos' || g.sistema === filtro)
-    .sort((a, b) => (b.ultimo || 0) - (a.ultimo || 0) || a.nombre.localeCompare(b.nombre));
-  $('vacio').hidden = lista.length > 0;
-  $('estante').innerHTML = lista.map(g => `<div class="hueco">
-    ${editando ? `<div class="acc"><button data-a="nombre" data-id="${esc(g.id)}">Nombre</button><button data-a="borrar" data-id="${esc(g.id)}">Borrar</button></div>` : ''}
-    <button class="cart" data-id="${esc(g.id)}" style="--c:${CONSOLAS[g.sistema].c}"><span class="caja"><span class="lomo"></span>
-    <span class="etq">${dibujo(g)}<span class="nom">${esc(g.nombre)}</span></span>
-    <span class="pie">${CONSOLAS[g.sistema].n}${g.ultimo ? ' · Continuar' : ''}</span></span></button></div>`).join('');
-}
-$('filtros').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filtro = b.dataset.f; pinta(); $('filtros').querySelector(`[data-f="${filtro}"]`)?.focus(); } };
-$('editar').onclick = () => { editando = !editando; $('editar').setAttribute('aria-pressed', editando); $('editar').textContent = editando ? 'Listo' : 'Editar'; pinta(); };
-$('estante').onclick = async e => {
-  const b = e.target.closest('[data-id]'); if (!b) return;
-  const g = juegos.find(x => x.id === b.dataset.id); if (!g) return;
-  if (b.dataset.a === 'nombre') {
-    const r = await pregunta('Nombre del juego', [['ok', 'Guardar'], ['', 'Cancelar']], g.nombre);
-    if (r === 'ok' && $('dtxt').value.trim()) { g.nombre = $('dtxt').value.trim(); await poner('fichas', g.id, g); pinta(); }
-  } else if (b.dataset.a === 'borrar') {
-    if (await pregunta(`¿Borrar «${g.nombre}» y su partida?`, [['si', 'Borrar'], ['', 'Cancelar']]) !== 'si') return;
-    if (g.incluido) { g.oculto = true; await poner('fichas', g.id, g); }
-    else { await quitar('fichas', g.id); await quitar('roms', g.id); }
-    await quitar('partidas', g.id);
-    if (g.web) try { localStorage.removeItem('tresgolpes3d'); } catch {}
-    juegos = juegos.filter(x => x !== g); pinta();
-  } else if (g.ultimo && await sacar('partidas', g.id)) {
-    const r = await pregunta(g.nombre, [['seguir', 'Continuar'], ['cero', 'Empezar de cero'], ['', 'Cancelar']]);
-    if (r) jugar(g, r === 'seguir');
-  } else jugar(g, false);
-};
-function pregunta(titulo, ops, texto, num) {
-  $('dtxt').inputMode = num ? 'numeric' : 'text'; $('dtxt').maxLength = num ? 4 : 80; $('dtxt').setAttribute('aria-label', num ? 'Código de la sala' : 'Nombre del juego');
-  $('dtit').textContent = titulo; $('dtxt').hidden = texto === undefined; $('dtxt').value = texto || '';
-  $('ops').innerHTML = ops.map(([v, t], i) => `<button class="${i ? 'soft' : 'main'}" value="${v}">${t}</button>`).join('');
-  $('dlg').returnValue = ''; $('dlg').showModal(); (texto === undefined ? $('ops').firstChild : $('dtxt')).focus();
-  return new Promise(ok => { $('dlg').onclose = () => ok($('dlg').returnValue); });
-}
-$('ops').onclick = e => { const b = e.target.closest('button'); if (b) $('dlg').close(b.value); };
-$('dtxt').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('dlg').close('ok'); } };
-
-// ---------- Agregar juegos ----------
-async function abreZip(buf) { // saca del .zip los archivos que sí son juegos
-  const v = new DataView(buf), out = [];
-  let i = buf.byteLength - 22; const min = Math.max(0, i - 65535);
-  while (i >= min && v.getUint32(i, true) !== 0x06054b50) i--;
-  if (i < min) throw 0;
-  let p = v.getUint32(i + 16, true);
-  for (let n = v.getUint16(i + 10, true); n--;) {
-    const met = v.getUint16(p + 10, true), tam = v.getUint32(p + 20, true), ln = v.getUint16(p + 28, true), loc = v.getUint32(p + 42, true);
-    const nombre = new TextDecoder().decode(new Uint8Array(buf, p + 46, ln));
-    if (consolaDe(nombre) && !nombre.startsWith('__MACOSX')) {
-      const ini = loc + 30 + v.getUint16(loc + 26, true) + v.getUint16(loc + 28, true);
-      const crudo = new Blob([new Uint8Array(buf, ini, tam)]);
-      const datos = met === 0 ? await crudo.arrayBuffer() : await new Response(crudo.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
-      out.push([nombre.split('/').pop(), datos]);
-    }
-    p += 46 + ln + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
-  }
-  return out;
-}
-async function mete(lista) {
-  let bien = 0; const mal = [];
-  for (const f of lista) {
-    try {
-      const buf = await f.arrayBuffer();
-      const partes = extDe(f.name) === 'zip' ? await abreZip(buf) : [[f.name, buf]];
-      if (!partes.length) throw 0;
-      for (let [nombre, datos] of partes) {
-        let s = consolaDe(nombre);
-        if (!s && extDe(nombre) === 'bin') s = 'sega';
-        if (!s) throw 0;
-        const g = { id: 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), nombre: limpio(nombre), archivo: 'juego.' + extDe(nombre), sistema: s };
-        await poner('roms', g.id, datos); await poner('fichas', g.id, g);
-        juegos.push(g); bien++;
-      }
-    } catch (e) { mal.push(f.name + (e?.name === 'QuotaExceededError' ? ' (sin espacio)' : '')); }
-  }
-  if (bien) { filtro = 'todos'; navigator.storage?.persist?.().catch(() => {}); }
-  pinta();
-  avisa(mal.length ? `No se pudo leer: ${mal.slice(0, 3).join(', ')}${mal.length > 3 ? ' y más' : ''}` : bien === 1 ? 'Juego agregado' : `${bien} juegos agregados`);
-}
-$('agregar').onclick = () => $('archivos').click();
-$('archivos').onchange = async e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) await mete(l); };
-addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length && !actual) mete([...e.dataTransfer.files]); });
-
-// ---------- Jugar ----------
-async function jugar(g, seguir) {
-  if (actual) return;
-  actual = g;
-  $('carga').textContent = 'Encendiendo la consola…'; $('carga').hidden = false; $('juego').hidden = false; $('juego').classList.toggle('web', !!g.web);
-  try {
-    if (g.web) { // juego hecho para la web: trae sus propios controles y guarda su avance
-      marco = document.createElement('iframe'); marco.allow = 'gamepad; autoplay; fullscreen'; marco.title = g.nombre; marco.src = g.web; $('juego').append(marco);
-      g.ultimo = Date.now(); await poner('fichas', g.id, g); try { history.pushState({ juego: 1 }, ''); } catch {} return;
-    }
-    const rom = g.url ? await fetch(g.url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }) : await sacar('roms', g.id);
-    if (!rom) throw 0;
-    const estado = seguir ? await sacar('partidas', g.id) : null;
-    if (actual !== g) return;
-    marco = document.createElement('iframe');
-    marco.allow = 'gamepad; autoplay; fullscreen'; marco.title = g.nombre;
-    marco.datos = { retro: 'iniciar', id: g.id, nombre: g.id, archivo: g.archivo, sistema: g.sistema, rom, estado };
-    marco.src = 'jugar.html';
-    $('juego').append(marco);
-    try { history.pushState({ juego: 1 }, ''); } catch {}
-  } catch { cierra(); avisa('No se pudo abrir este juego.'); }
-}
-// ---------- Jugar con alguien ----------
-let salaEs = '', salaCod = '';
-const dosJug = g => !g.sala && ['nes', 'snes', 'sega'].includes(g.sistema) && !/\.gg$/i.test(g.archivo);
-function pintaSala(e, cod) {
-  salaEs = e; salaCod = cod || '';
-  $('duo').textContent = e === 'conectada' ? 'J2 ✓' : e === 'abierta' ? 'Sala ' + cod : 'Jugar con alguien';
-  $('duo').classList.toggle('on', e === 'conectada');
-  $('stit').textContent = { abriendo: 'Abriendo la sala…', abierta: 'Código de la sala', conectada: 'Ya están conectados', error: 'No se pudo abrir la sala' }[e] || '';
-  $('snum').hidden = $('slink').hidden = e !== 'abierta'; $('snum').textContent = cod || '';
-  $('stxt').textContent = { abriendo: '', abierta: 'En el otro aparato abre Retroteca, toca «Entrar a una sala» y escribe este código.', conectada: 'La otra persona es el jugador 2. Elige el modo de dos jugadores en el juego.', error: /claude/.test(location.hostname) ? 'Las salas solo funcionan en tu página de GitHub, no dentro de Claude.' : 'Revisa tu internet e intenta otra vez.' }[e] || '';
-  $('sver').textContent = e === 'conectada' ? 'Jugar' : e === 'error' ? 'Intentar otra vez' : 'Volver al juego';
-  $('sfin').textContent = e === 'error' ? 'Cancelar' : 'Cerrar sala';
-}
-const abreSala = () => { pintaSala('abriendo'); marco?.contentWindow?.postMessage({ retro: 'abresala' }, '*'); };
-$('duo').onclick = () => { if (!salaEs || salaEs === 'error') abreSala(); if (!$('sala').open) $('sala').showModal(); $('sver').focus(); };
-$('sver').onclick = () => { if (salaEs === 'error') abreSala(); else $('sala').close(); };
-$('sfin').onclick = () => { marco?.contentWindow?.postMessage({ retro: 'cierrasala' }, '*'); pintaSala(''); $('sala').close(); };
-$('sala').onclose = () => { if (salaEs === 'error') pintaSala(''); marco?.focus(); };
-$('slink').onclick = async () => {
-  const url = location.href.split(/[?#]/)[0] + '?sala=' + salaCod;
-  try { if (navigator.share) await navigator.share({ title: 'Retroteca', text: `Juega conmigo en Retroteca. Código: ${salaCod}`, url }); else { await navigator.clipboard.writeText(url); avisa('Enlace copiado'); $('sala').close(); } } catch (e) { if (e?.name !== 'AbortError') avisa('No se pudo compartir. Pasa el código ' + salaCod); }
-};
-async function entrar(cod) {
-  if (actual) return;
-  const r = await pregunta(cod ? `¿Entrar a la sala ${cod}?` : 'Código de la sala', [['ok', 'Entrar'], ['', 'Cancelar']], cod ? undefined : '', !cod);
-  if (r !== 'ok') return;
-  const c = cod || $('dtxt').value.replace(/\D/g, '');
-  if (c.length !== 4) return avisa('El código tiene 4 números.');
-  actual = { sala: c, sistema: 'nes', nombre: 'Sala ' + c }; $('duo').hidden = true;
-  $('carga').textContent = 'Entrando a la sala…'; $('carga').hidden = false; $('juego').hidden = false; $('juego').classList.remove('web');
-  marco = document.createElement('iframe'); marco.allow = 'gamepad; autoplay; fullscreen'; marco.title = 'Jugador 2';
-  marco.datos = { retro: 'iniciar', codigo: c }; marco.src = 'sala.html'; $('juego').append(marco);
-  try { history.pushState({ juego: 1 }, ''); } catch {}
-}
-$('entrar').onclick = () => entrar();
-function cierra() {
-  pintaSala(''); $('duo').hidden = true; if ($('sala').open) $('sala').close();
-  clearTimeout(cierre); cierre = 0;
-  marco?.remove(); marco = null; const g = actual; actual = null;
-  $('juego').hidden = true; pinta();
-  if (g) $('estante').querySelector(`.cart[data-id="${g.id}"]`)?.focus();
-}
-function salir() {
-  if (!actual || cierre) return;
-  if (!marco) return cierra();
-  marco.contentWindow?.postMessage({ retro: 'salir' }, '*');
-  cierre = setTimeout(cierra, 1500); // por si el juego no contesta
-}
-$('salir').onclick = salir;
-addEventListener('popstate', salir);
-addEventListener('message', async e => {
-  if (!marco || e.source !== marco.contentWindow) return;
-  const m = e.data || {}, g = actual;
-  if (m.retro === 'listo' && marco.datos) marco.contentWindow.postMessage(marco.datos, '*');
-  if (m.retro === 'progreso' && !$('carga').hidden) $('carga').textContent = `Preparando ${CONSOLAS[g.sistema].n}: ${m.mb.toFixed(1)} MB`;
-  if (m.retro === 'jugando') { $('carga').hidden = true; marco.datos = null; marco.focus(); $('duo').hidden = !dosJug(g); }
-  if (m.retro === 'sala' && (salaEs || m.estado === 'error')) { const nueva = m.estado === 'conectada' && salaEs !== 'conectada', sola = salaEs === 'conectada' && m.estado === 'abierta'; pintaSala(m.estado, m.codigo); if (nueva && !$('sala').open) avisa('Jugador 2 conectado'); if (sola) avisa('El jugador 2 se desconectó. La sala sigue abierta.'); }
-  if (m.retro === 'error') { cierra(); avisa(m.texto); }
-  if (m.retro === 'pedirsalir') salir();
-  if ((m.retro === 'autoguardado' || m.retro === 'adios')) {
-    try { if (m.estado?.length) { await poner('partidas', g.id, m.estado); g.ultimo = Date.now(); await poner('fichas', g.id, g); } }
-    catch { avisa('No hay espacio para guardar la partida.'); }
-    if (m.retro === 'adios' && actual === g) cierra();
-  }
-});
-
-// ---------- Moverse con flechas (control de la tele) o con el control de juegos ----------
-function mueve(dx, dy) {
-  const abierto = [$('dlg'), $('sala')].find(d => d.open), raiz = abierto || document;
-  const els = [...raiz.querySelectorAll('button,a[href]')].filter(x => x.getClientRects().length && !$('juego').contains(x));
-  const a = document.activeElement;
-  if (!els.includes(a)) return (abierto ? els[0] : document.querySelector('.cart') || els[0])?.focus();
-  const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  let mejor, min = Infinity;
-  for (const x of els) {
-    if (x === a) continue;
-    const q = x.getBoundingClientRect(), ex = q.left + q.width / 2 - cx, ey = q.top + q.height / 2 - cy;
-    const av = ex * dx + ey * dy, lado = Math.abs(ex * dy) + Math.abs(ey * dx);
-    if (av < 8 || (dx && Math.abs(ey) > r.height)) continue;
-    const d = av + lado * 2; if (d < min) { min = d; mejor = x; }
-  }
-  mejor?.focus(); mejor?.scrollIntoView({ block: 'nearest' });
-}
-addEventListener('keydown', e => {
-  if (actual && !$('sala').open) { if (e.key === 'Escape' || e.keyCode === 461 || e.keyCode === 10009) { e.preventDefault(); salir(); } return; }
-  if (e.target.id === 'dtxt') return;
-  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (d) { e.preventDefault(); mueve(...d); }
-});
-let antes = '';
-setInterval(() => {
-  const g = [...(navigator.getGamepads?.() || [])].find(x => x);
-  if (!g || document.hidden) return;
-  const b = i => g.buttons[i]?.pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
-  const t = b(14) || ax < -.6 ? 'i' : b(15) || ax > .6 ? 'd' : b(12) || ay < -.6 ? 'a' : b(13) || ay > .6 ? 'b' : b(0) ? 'ok' : b(1) ? 'no' : '';
-  if (t !== antes && t && (!actual || $('sala').open)) {
-    if (t === 'ok') document.activeElement?.click?.();
-    else if (t === 'no') { for (const d of [$('dlg'), $('sala')]) if (d.open) d.close(''); }
-    else mueve(...{ i: [-1, 0], d: [1, 0], a: [0, -1], b: [0, 1] }[t]);
-  }
-  antes = t;
-}, 60);
-
-// ---------- Arranque ----------
-(async () => {
-  let fichas = [];
-  try { fichas = await todas('fichas') || []; } catch {}
-  juegos = fichas.filter(g => CONSOLAS[g.sistema] && !g.incluido);
-  try { // juegos.json: juegos que vienen con la página (homebrew libre)
-    for (const x of await (await fetch('juegos.json')).json()) {
-      const s = x.web ? 'web' : consolaDe(x.archivo); if (!s) continue;
-      const id = 'i-' + (x.web || x.archivo).replace(/[^\w.-]/g, '_'), previa = fichas.find(f => f.id === id);
-      if (previa?.oculto) continue;
-      juegos.push({ nombre: x.nombre, ...previa, id, archivo: x.web ? '' : 'juego.' + extDe(x.archivo), sistema: s, incluido: true, url: x.archivo, web: x.web, portada: x.portada });
-    }
-  } catch {}
-  pinta();
-  const cod = new URLSearchParams(location.search).get('sala');
-  if (/^\d{4}$/.test(cod || '')) { try { history.replaceState(null, '', location.pathname); } catch {} entrar(cod); }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-})();
-}
-</script>
+<noscript>Este juego necesita JavaScript.</noscript>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>
